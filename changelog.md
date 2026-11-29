@@ -3,6 +3,14 @@
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnage
 [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.1] 2026-08-02
+
+### Ajoute
+- Mode plein ecran accessible depuis la barre d'outils.
+
+### Modifie
+- Les cases grandissent jusqu'a 110 px selon la place disponible ; les boutons de la barre passent a 44 px.
+
 ## [1.1.0] 2026-08-02
 
 ### Ajouté

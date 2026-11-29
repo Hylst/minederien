@@ -431,6 +431,7 @@ export default function App() {
   const [bonusFloats, setBonusFloats] = useState<{ id: number; x: number; y: number; text: string }[]>([]);
   const [comboPop, setComboPop] = useState(false);
   const [totalStars, setTotalStars] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [highScore, setHighScore] = useState(() => {
     try { return Number(localStorage.getItem("minederien_hs") || 0); } catch { return 0; }
   });
@@ -444,6 +445,7 @@ export default function App() {
   const radarTimer = useRef<number | null>(null);
   const idRef = useRef(0);
   const isTouch = useRef(false);
+  const shellRef = useRef<HTMLDivElement>(null);
 
   // ─── Detect touch ───────────────────────────────────────
   useEffect(() => {
@@ -452,19 +454,35 @@ export default function App() {
     return () => window.removeEventListener("touchstart", h);
   }, []);
 
+  // ─── Plein ecran ────────────────────────────────────────
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) await shellRef.current?.requestFullscreen?.();
+      else await document.exitFullscreen?.();
+    } catch {
+      /* refus du navigateur */
+    }
+  };
+
   // ─── Responsive cell size ───────────────────────────────
   useEffect(() => {
     const compute = () => {
-      const maxW = Math.min(window.innerWidth - 40, 1400);
-      const maxH = window.innerHeight - 340;
+      const maxW = Math.min(window.innerWidth - 32, 1400);
+      const maxH = window.innerHeight - (isFullscreen ? 220 : 360);
       const sW = Math.floor(maxW / cfg.cols);
       const sH = Math.floor(maxH / cfg.rows);
-      setCellSz(Math.max(18, Math.min(44, sW, sH)));
+      setCellSz(Math.max(18, Math.min(110, sW, sH)));
     };
     compute();
     window.addEventListener("resize", compute);
     return () => window.removeEventListener("resize", compute);
-  }, [cfg.cols, cfg.rows]);
+  }, [cfg.cols, cfg.rows, isFullscreen]);
 
   // ─── Cleanup ────────────────────────────────────────────
   useEffect(() => () => {
@@ -853,7 +871,7 @@ export default function App() {
 
   // ─── Render ─────────────────────────────────────────────
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-zinc-950 text-white">
+    <div ref={shellRef} className="relative min-h-screen w-full overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-zinc-950 text-white">
       {/* Bg pattern */}
       <div className="pointer-events-none fixed inset-0 opacity-[0.025]"
         style={{ backgroundImage: "linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px)", backgroundSize: "50px 50px" }} />
@@ -918,15 +936,17 @@ export default function App() {
           </div>
           {/* Buttons */}
           <button onClick={() => { setMusicEnabled(toggleMusic()); playClick(); }} title="Musique"
-            className={`flex h-8 w-8 items-center justify-center rounded-lg text-base transition ${musicEnabled ? "bg-blue-600/30 text-blue-400" : "bg-white/5 text-zinc-500 hover:bg-white/10"}`}>{musicEnabled ? "🎵" : "🔇"}</button>
-          <button onClick={() => setShowSettings(s => !s)} title="Paramètres"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">⚙️</button>
-          <button onClick={() => setShowRules(true)} title="Règles"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">📜</button>
-          <button onClick={() => { setOnboardStep(0); setPhase("onboarding"); }} title="Tutoriel"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">❓</button>
-          <button onClick={() => setShowInfo(true)} title="Comment ce jeu a été fait"
-            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">ℹ️</button>
+            className={`flex h-11 w-11 items-center justify-center rounded-lg text-base transition ${musicEnabled ? "bg-blue-600/30 text-blue-400" : "bg-white/5 text-zinc-500 hover:bg-white/10"}`}>{musicEnabled ? "🎵" : "🔇"}</button>
+          <button onClick={() => setShowSettings(s => !s)} title="Paramètres" aria-label="Paramètres"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">⚙️</button>
+          <button onClick={() => setShowRules(true)} title="Règles" aria-label="Règles"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">📜</button>
+          <button onClick={() => { setOnboardStep(0); setPhase("onboarding"); }} title="Tutoriel" aria-label="Tutoriel"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">❓</button>
+          <button onClick={() => setShowInfo(true)} title="Comment ce jeu a été fait" aria-label="Comment ce jeu a été fait"
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">ℹ️</button>
+          <button onClick={toggleFullscreen} title={isFullscreen ? "Quitter le plein écran" : "Plein écran"} aria-label={isFullscreen ? "Quitter le plein écran" : "Passer en plein écran"}
+            className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">{isFullscreen ? "⤡" : "⛶"}</button>
         </div>
 
         {/* Settings */}
