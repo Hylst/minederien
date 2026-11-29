@@ -211,6 +211,8 @@ const ONBOARD_STEPS = [
   { icon: "👆", title: "Révéler les cellules", text: "Clic gauche pour révéler une cellule. Si elle est sûre, un nombre indique les mines adjacentes." },
   { icon: "🚩", title: "Marquer les mines", text: "Clic droit pour planter un drapeau sur une mine suspecte. Cliquez à nouveau pour retirer." },
   { icon: "💡", title: "Lire les indices", text: "Le chiffre « 3 » signifie 3 mines autour. Utilisez cette logique pour déduire les cases sûres !" },
+  { icon: "🌊", title: "La cascade des cases vides", text: "Une case sans mine voisine (0) déclenche une réaction en chaîne : toute la zone vide connectée et ses bords numérotés se révèlent d'un coup. C'est normal, ce n'est pas un bug." },
+  { icon: "📡", title: "Radar et Scanner", text: "Le Radar colore une zone de 5×5 autour de la case visée (rouge = mine, vert = sûr). Le Scanner révèle toute la ligne et la colonne. Ces effets sont volontairement plus larges qu'une case." },
   { icon: "🎁", title: "Bonus & Récompenses", text: "Certaines cellules cachent des bonus (⭐💎⚡). À chaque vague terminée, choisissez un pouvoir !" },
   { icon: "🚀", title: "Prêt à jouer !", text: "La difficulté augmente progressivement. Bonne chance, démineur !" },
 ];
@@ -267,6 +269,8 @@ function RulesModal({ onClose }: { onClose: () => void }) {
             <p><strong className="text-white">Objectif :</strong> Révélez toutes les cellules sûres sans cliquer sur une mine.</p>
             <p><strong className="text-white">Vagues :</strong> Chaque vague augmente la taille de la grille et le nombre de mines. Survivez à toutes !</p>
             <p><strong className="text-white">Nombres :</strong> Un chiffre indique le nombre de mines dans les 8 cases adjacentes.</p>
+            <p><strong className="text-white">Case vide (0) :</strong> elle déclenche une propagation en cascade. Toutes les cases vides connectées et leurs bords numérotés se révèlent d'un coup. C'est le comportement classique du démineur, pas un bug.</p>
+            <p><strong className="text-white">Radar & Scanner :</strong> le Radar colore une zone de 5×5 autour de la case visée (rouge = mine, vert = sûr). Le Scanner révèle la ligne et la colonne. Ces révélations peuvent donc être éloignées du clic : ce ne sont pas des probabilités globales.</p>
             <p><strong className="text-white">Combo :</strong> Révélez rapidement des cellules pour enchaîner un combo multiplicateur de points.</p>
             <p><strong className="text-white">Étoiles :</strong> Terminez rapidement pour obtenir 1 à 3 étoiles par vague.</p>
           </>}
@@ -444,15 +448,22 @@ export default function App() {
   const hintTimer = useRef<number | null>(null);
   const radarTimer = useRef<number | null>(null);
   const idRef = useRef(0);
-  const isTouch = useRef(false);
+  const [isTouch, setIsTouch] = useState(() => {
+    try {
+      return window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    } catch {
+      return false;
+    }
+  });
   const shellRef = useRef<HTMLDivElement>(null);
 
   // ─── Detect touch ───────────────────────────────────────
   useEffect(() => {
-    const h = () => { isTouch.current = true; };
+    if (isTouch) return;
+    const h = () => setIsTouch(true);
     window.addEventListener("touchstart", h, { once: true });
     return () => window.removeEventListener("touchstart", h);
-  }, []);
+  }, [isTouch]);
 
   // ─── Plein ecran ────────────────────────────────────────
   useEffect(() => {
@@ -960,9 +971,18 @@ export default function App() {
 
         {/* ─── Active power-up banner ─── */}
         {puDef && (
-          <div className={`anim-slide-down flex items-center gap-2 rounded-xl border bg-gradient-to-r ${puDef.bgColor} px-4 py-2 text-sm`}>
+          <div className={`anim-slide-down flex flex-wrap items-center justify-center gap-2 rounded-xl border bg-gradient-to-r ${puDef.bgColor} px-4 py-2 text-sm`}>
             <span className="text-lg">{puDef.emoji}</span>
             <span className="text-white font-medium">{puDef.name} actif — cliquez sur une cellule</span>
+            {activeMode === "radar" && (
+              <span className="text-xs text-zinc-300">Zone 5×5 · <span className="text-red-300">rouge = mine</span> · <span className="text-emerald-300">vert = sûr</span></span>
+            )}
+            {activeMode === "scanner" && (
+              <span className="text-xs text-zinc-300">Révèle la ligne et la colonne de la case visée</span>
+            )}
+            {activeMode === "hint" && (
+              <span className="text-xs text-zinc-300">Trois cases sûres illuminées</span>
+            )}
             <button onClick={() => { setActiveMode(null); playClick(); }} className="ml-2 rounded bg-black/20 px-2 py-0.5 text-xs text-zinc-300 hover:bg-black/30">Annuler ✕</button>
           </div>
         )}
@@ -999,7 +1019,7 @@ export default function App() {
                 }}>
                 {board.map((row, r) => row.map((cl, c) => (
                   <CellBtn key={`${r}-${c}`} cl={cl} r={r} c={c} sz={cellSz}
-                    onL={isTouch.current ? handleMobileL : handleL} onR={handleR}
+                    onL={isTouch ? handleMobileL : handleL} onR={handleR}
                     hintCells={hintCells} radarCells={radarCells} active={activeMode} />
                 )))}
               </div>
@@ -1032,7 +1052,7 @@ export default function App() {
         )}
 
         {/* ─── Mobile mode toggle ─── */}
-        {isTouch.current && (phase === "playing" || phase === "idle") && (
+        {isTouch && (phase === "playing" || phase === "idle") && (
           <div className="flex items-center gap-2">
             <button onClick={() => setMobileMode("reveal")}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${mobileMode === "reveal" ? "bg-blue-600 text-white" : "bg-zinc-800 text-zinc-400"}`}>
