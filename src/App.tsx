@@ -34,7 +34,7 @@ const PU_DEFS: PowerUpDef[] = [
   { type: "shield",  name: "Bouclier",    emoji: "🛡️", desc: "Absorbe un impact de mine",              passive: true,  color: "text-blue-400",   bgColor: "from-blue-500/20 to-blue-600/30 border-blue-500/30" },
   { type: "scanner", name: "Scanner",     emoji: "🔍", desc: "Révèle toute une ligne et une colonne",   passive: false, color: "text-cyan-400",   bgColor: "from-cyan-500/20 to-cyan-600/30 border-cyan-500/30" },
   { type: "defuser", name: "Démineur",    emoji: "🔧", desc: "Désamorce une mine au clic",              passive: false, color: "text-amber-400",  bgColor: "from-amber-500/20 to-amber-600/30 border-amber-500/30" },
-  { type: "radar",   name: "Radar",       emoji: "📡", desc: "Révèle la densité de mines sur 5×5",     passive: false, color: "text-teal-400",   bgColor: "from-teal-500/20 to-teal-600/30 border-teal-500/30" },
+  { type: "radar",   name: "Radar",       emoji: "📡", desc: "Révèle les mines et les cases sûres sur 5×5", passive: false, color: "text-teal-400", bgColor: "from-teal-500/20 to-teal-600/30 border-teal-500/30" },
   { type: "freeze",  name: "Gel Tempo",   emoji: "⏱️", desc: "Gèle le chronomètre pendant 30s",        passive: true,  color: "text-indigo-400", bgColor: "from-indigo-500/20 to-indigo-600/30 border-indigo-500/30" },
   { type: "hint",    name: "Indice",      emoji: "💡", desc: "Illumine 3 cellules sûres",              passive: false, color: "text-yellow-400", bgColor: "from-yellow-500/20 to-yellow-600/30 border-yellow-500/30" },
 ];
@@ -271,6 +271,7 @@ function RulesModal({ onClose }: { onClose: () => void }) {
             <p><strong className="text-white">Nombres :</strong> Un chiffre indique le nombre de mines dans les 8 cases adjacentes.</p>
             <p><strong className="text-white">Case vide (0) :</strong> elle déclenche une propagation en cascade. Toutes les cases vides connectées et leurs bords numérotés se révèlent d'un coup. C'est le comportement classique du démineur, pas un bug.</p>
             <p><strong className="text-white">Radar & Scanner :</strong> le Radar colore une zone de 5×5 autour de la case visée (rouge = mine, vert = sûr). Le Scanner révèle la ligne et la colonne. Ces révélations peuvent donc être éloignées du clic : ce ne sont pas des probabilités globales.</p>
+            <p><strong className="text-white">Drapeau :</strong> un drapeau mal placé sur une case sûre empêche la victoire et bloque la cascade. Retirez-le avant de conclure.</p>
             <p><strong className="text-white">Combo :</strong> Révélez rapidement des cellules pour enchaîner un combo multiplicateur de points.</p>
             <p><strong className="text-white">Étoiles :</strong> Terminez rapidement pour obtenir 1 à 3 étoiles par vague.</p>
           </>}
