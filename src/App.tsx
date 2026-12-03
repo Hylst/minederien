@@ -186,8 +186,14 @@ function CellBtn({ cl, r, c, sz, onL, onR, hintCells, radarCells, active }: {
     }
   }
 
+  const coord = `${String.fromCharCode(65 + c)}${r + 1}`;
+  const state = cl.isRevealed
+    ? (cl.isMine ? "mine" : cl.neighborMines > 0 ? `${cl.neighborMines} mine(s) autour` : "vide")
+    : (cl.isFlagged ? "drapeau" : "cachee");
+
   return (
     <button type="button"
+      aria-label={`Case ${coord}, ${state}`}
       onContextMenu={e => onR(r, c, e)}
       onClick={() => onL(r, c)}
       className={`flex select-none items-center justify-center border border-zinc-500/30 font-bold transition-all ${bg} ${txt} ${extra} ${shadow} ${active ? "cursor-crosshair" : ""}`}
@@ -947,7 +953,7 @@ export default function App() {
             <span className="text-sm font-bold text-yellow-400">{totalStars}</span>
           </div>
           {/* Buttons */}
-          <button onClick={() => { setMusicEnabled(toggleMusic()); playClick(); }} title="Musique"
+          <button type="button" onClick={() => { setMusicEnabled(toggleMusic()); playClick(); }} title="Musique" aria-label={musicEnabled ? "Couper la musique" : "Activer la musique"}
             className={`flex h-11 w-11 items-center justify-center rounded-lg text-base transition ${musicEnabled ? "bg-blue-600/30 text-blue-400" : "bg-white/5 text-zinc-500 hover:bg-white/10"}`}>{musicEnabled ? "🎵" : "🔇"}</button>
           <button onClick={() => setShowSettings(s => !s)} title="Paramètres" aria-label="Paramètres"
             className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/5 text-base text-zinc-400 hover:bg-white/10 transition">⚙️</button>
